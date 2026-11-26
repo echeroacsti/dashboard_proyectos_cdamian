@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Ventas de proyectos</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--line:rgba(11,11,11,.10);--s1:#257de0;--s2:#f47230;--shadow:0 4px 14px rgba(0,0,0,.12)}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--line:rgba(255,255,255,.10);--s1:#338ced;--s2:#e76624;--shadow:0 4px 14px rgba(0,0,0,.5)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 16px 40px;display:grid;gap:16px}
+h1{margin:0;font-size:26px;font-weight:600}
+h2{margin:0 0 4px;font-size:17px;font-weight:600}
+p{margin:0}
+.tag{display:inline-block;margin:6px 6px 0 0;padding:2px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--ink2)}
+.lead{font-size:17px;line-height:1.5;margin-top:12px}
+.muted{color:var(--ink2);font-size:13px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}
+[hidden]{display:none!important}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.kpi b{display:block;font-size:28px;font-weight:600;margin:4px 0;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.chart{position:relative;min-height:60px}
+.chart svg{display:block;max-width:100%}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);color:var(--ink2);border-radius:8px;padding:6px 8px;font-size:13px;white-space:nowrap;display:none;z-index:2}
+.tip div:first-child{color:var(--ink);font-weight:600}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--ink2);margin:6px 0}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--ink2)}
+details{font-size:13px;color:var(--ink2)}
+summary{cursor:pointer}
+svg text{font-family:inherit}
+.error{border-color:#dc3c3d;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Ventas de proyectos</h1>
+  <div id="tags"></div>
+  <p class="lead" id="lead">Cargando datos…</p>
+</header>
+
+<div class="filters" id="filters" hidden>
+  <select id="f-comercial" aria-label="Comercial"></select>
+  <select id="f-pais" aria-label="País"></select>
+  <select id="f-estado" aria-label="Estado del proyecto"></select>
+  <select id="f-cliente" aria-label="Cliente"></select>
+  <select id="f-anio" aria-label="Año" hidden></select>
+  <button id="reset" type="button">Limpiar filtros</button>
+</div>
+
+<section class="kpis">
+  <div class="card kpi"><span class="muted">Venta total</span><b id="k-venta">—</b><span class="muted">Valor venta en soles</span></div>
+  <div class="card kpi"><span class="muted">Costo proveedor</span><b id="k-costo">—</b><span class="muted">Costo en soles</span></div>
+  <div class="card kpi"><span class="muted">Utilidad</span><b id="k-util">—</b><span class="muted">Rentabilidad <span id="k-rent">—</span></span></div>
+  <div class="card kpi"><span class="muted">Utilidad operativa</span><b id="k-op">—</b><span class="muted">Después del costo operativo</span></div>
+  <div class="card kpi"><span class="muted">Servicios</span><b id="k-n">—</b><span class="muted">Filas de la hoja</span></div>
+</section>
+
+<section class="card">
+  <h2>Venta y utilidad por mes</h2>
+  <p class="muted">En soles. Incluye meses con servicios aún por iniciar; usa el filtro de estado para separarlos.</p>
+  <div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Venta</span><span><i class="sw" style="background:var(--s2)"></i>Utilidad</span></div>
+  <div class="chart" id="c-mes"></div>
+</section>
+
+<section class="card">
+  <h2>Venta por cliente</h2>
+  <p class="muted">Los 10 clientes con mayor venta, en soles. La tabla de abajo lista todos.</p>
+  <div class="chart" id="c-cliente"></div>
+</section>
+
+<div class="grid2">
+  <section class="card"><h2>Venta por estado del proyecto</h2><div class="chart" id="c-estado"></div></section>
+  <section class="card"><h2>Venta por estado de facturación</h2><div class="chart" id="c-fact"></div></section>
+</div>
+
+<section class="card">
+  <h2>Detalle por cliente</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Cliente</th><th>Servicios</th><th>Venta (S/)</th><th>Costo (S/)</th><th>Utilidad (S/)</th><th>Rentabilidad</th></tr></thead>
+      <tbody id="tabla"></tbody>
+    </table>
+  </div>
+</section>
+
+<details><summary>Definiciones y notas</summary>
+<p>Venta, costo y utilidad están en soles, tal como figuran en la hoja (Valor Venta Soles, Costo Soles y Utilidad). Rentabilidad es la utilidad dividida entre la venta. Utilidad operativa es la utilidad menos el costo operativo. Los estados de proyecto y de facturación son los de la hoja; Cerrado y Facturado se muestran por separado porque así vienen en el Excel. Los filtros quedan guardados en la dirección de la página: copia el enlace para compartir la misma vista.</p></details>
+<p class="muted" id="fuente"></p>
+</div>
+
+<script>
+let DATA = [];
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const MESL=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const nf=new Intl.NumberFormat('es-PE',{maximumFractionDigits:0});
+const short=v=>{const a=Math.abs(v);return 'S/ '+(a>=1e6?(v/1e6).toFixed(2)+' M':a>=1e3?(v/1e3).toFixed(0)+' K':nf.format(v));};
+const full=v=>'S/ '+nf.format(v);
+const pct=v=>(v*100).toFixed(1)+'%';
+const tickf=v=>v===0?'0':(Math.abs(v)>=1e6?+(v/1e6).toFixed(1)+' M':+(v/1e3).toFixed(0)+' K');
+const fdate=iso=>new Date(iso).toLocaleString('es-PE',{timeZone:'America/Lima',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const $=id=>document.getElementById(id);
+const FILTROS=[['f-comercial','comercial','Todos los comerciales'],['f-pais','pais','Todos los países'],['f-estado','estado','Todos los estados'],['f-cliente','cliente','Todos los clientes'],['f-anio','anio','Todos los años']];
+const state={comercial:'',pais:'',estado:'',cliente:'',anio:''};
+let anioPorDefecto='';
+const NS='http://www.w3.org/2000/svg';
+const sv=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;};
+const sumk=(a,k)=>a.reduce((s,r)=>s+(Number(r[k])||0),0);
+const tw=(svg,t)=>{const x=sv('text',{'font-size':11},svg);x.textContent=t;const w=x.getComputedTextLength();x.remove();return w;};
+const fit=(svg,t,m)=>{if(tw(svg,t)<=m)return t;while(t.length>1&&tw(svg,t+'…')>m)t=t.slice(0,-1);return t+'…';};
+
+function nice(lo,hi,n){
+  const span=(hi-lo)||1,raw=span/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;
+  const step=(f<=1?1:f<=2?2:f<=5?5:10)*p,a=Math.floor(lo/step)*step,b=Math.ceil(hi/step)*step,t=[];
+  for(let v=a;v<=b+step/2;v+=step)t.push(+v.toFixed(6));
+  return {ticks:t,min:a,max:b};
+}
+
+function mkTip(host){
+  const t=document.createElement('div');t.className='tip';host.appendChild(t);
+  return {
+    show(ev,lines){
+      t.replaceChildren(...lines.map(s=>{const d=document.createElement('div');d.textContent=s;return d;}));
+      t.style.display='block';
+      const r=host.getBoundingClientRect();
+      let x=ev.clientX-r.left+12,y=ev.clientY-r.top+12;
+      if(x+t.offsetWidth>host.clientWidth)x=Math.max(0,ev.clientX-r.left-t.offsetWidth-12);
+      if(y+t.offsetHeight>host.clientHeight)y=Math.max(0,host.clientHeight-t.offsetHeight);
+      t.style.left=x+'px';t.style.top=y+'px';
+    },
+    hide(){t.style.display='none';}
+  };
+}
+
+function filtered(){
+  return DATA.filter(r=>(!state.comercial||r.comercial===state.comercial)&&(!state.pais||r.pais===state.pais)&&(!state.estado||r.estado===state.estado)&&(!state.cliente||r.cliente===state.cliente)&&(!state.anio||String(r.anio)===state.anio));
+}
+
+function groupSum(rows,key,cats){
+  const m=new Map();
+  (cats||[]).forEach(c=>m.set(c,{key:c,n:0,venta:0,costo:0,utilidad:0}));
+  rows.forEach(r=>{
+    const o=m.get(r[key])||{key:r[key],n:0,venta:0,costo:0,utilidad:0};
+    o.n+=1;o.venta+=Number(r.venta_soles)||0;o.costo+=Number(r.costo_soles)||0;o.utilidad+=Number(r.utilidad)||0;
+    m.set(r[key],o);
+  });
+  return [...m.values()].map(o=>({...o,rent:o.venta?o.utilidad/o.venta:0})).sort((a,b)=>b.venta-a.venta);
+}
+
+function hbars(host,rows,aria,tipf){
+  host.replaceChildren();
+  if(!rows.length){host.textContent='Sin datos con estos filtros.';return;}
+  const w=host.clientWidth||320;
+  const svg=sv('svg',{role:'img','aria-label':aria},host);
+  const tip=mkTip(host);
+  const lab=rows.map(r=>String(r.key));
+  const lw=Math.min(Math.max(...lab.map(t=>tw(svg,t))),w*0.38);
+  const vals=rows.map(r=>short(r.venta));
+  const vw=Math.max(...vals.map(t=>tw(svg,t)));
+  const L=lw+10,R=vw+10,bh=22,gp=10,h=rows.length*(bh+gp);
+  const mx=Math.max(...rows.map(r=>r.venta))||1,span=Math.max(10,w-L-R);
+  svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('width',w);svg.setAttribute('height',h);
+  rows.forEach((r,i)=>{
+    const y=i*(bh+gp)+gp/2,bw=Math.max(0,r.venta/mx*span);
+    const t1=sv('text',{x:0,y:y+bh/2,dy:'0.32em','font-size':11,fill:'var(--ink)'},svg);t1.textContent=fit(svg,lab[i],lw);
+    sv('rect',{x:L,y:y,width:bw,height:bh,rx:3,fill:'var(--s1)'},svg);
+    const t2=sv('text',{x:L+bw+6,y:y+bh/2,dy:'0.32em','font-size':11,fill:'var(--ink2)'},svg);t2.textContent=vals[i];
+    const hit=sv('rect',{x:0,y:y-gp/2,width:w,height:bh+gp,fill:'transparent'},svg);
+    hit.addEventListener('mousemove',ev=>tip.show(ev,tipf(r)));
+    hit.addEventListener('mouseleave',tip.hide);
+  });
+}
+
+function chartMes(rows){
+  const host=$('c-mes');host.replaceChildren();
+  const w=host.clientWidth||320,h=280,b=22;
+  const svg=sv('svg',{role:'img','aria-label':'Venta y utilidad por mes, en soles',viewBox:'0 0 '+w+' '+h,width:w,height:h},host);
+  const tip=mkTip(host);
+  const months=[];
+  for(let m=1;m<=12;m++){const f=rows.filter(r=>Number(r.mes)===m);months.push({mes:m,n:f.length,venta:sumk(f,'venta_soles'),utilidad:sumk(f,'utilidad')});}
+  const hi=Math.max(1,...months.map(r=>Math.max(r.venta,r.utilidad)));
+  const lo=Math.min(0,...months.map(r=>Math.min(r.venta,r.utilidad)));
+  const sc=nice(lo,hi,5);
+  const y=v=>8+(sc.max-v)/(sc.max-sc.min||1)*(h-b-8);
+  const L=Math.max(...sc.ticks.map(t=>tw(svg,tickf(t))))+10;
+  const step=(w-4-L)/12,bandW=step*0.7,off=(step-bandW)/2,barW=bandW/2-1;
+  sc.ticks.forEach(t=>{
+    sv('line',{x1:L,x2:w-4,y1:y(t),y2:y(t),stroke:t===0?'var(--axis)':'var(--grid)'},svg);
+    const tx=sv('text',{x:L-6,y:y(t),dy:'0.32em','text-anchor':'end','font-size':11,fill:'var(--ink2)'},svg);tx.textContent=tickf(t);
+  });
+  months.forEach((r,i)=>{
+    const x0=L+i*step;
+    [[r.venta,'var(--s1)'],[r.utilidad,'var(--s2)']].forEach((p,j)=>{
+      const top=y(Math.max(0,p[0]));
+      sv('rect',{x:x0+off+j*(barW+2),y:top,width:barW,height:Math.abs(y(p[0])-y(0)),rx:2,fill:p[1]},svg);
+    });
+    const tx=sv('text',{x:x0+step/2,y:h-6,'text-anchor':'middle','font-size':11,fill:'var(--ink2)'},svg);tx.textContent=MES[i];
+    const hit=sv('rect',{x:x0,y:0,width:step,height:h,fill:'transparent'},svg);
+    hit.addEventListener('mousemove',ev=>tip.show(ev,[MESL[i],'Venta: '+full(r.venta),'Utilidad: '+full(r.utilidad),'Servicios: '+r.n]));
+    hit.addEventListener('mouseleave',tip.hide);
+  });
+}
+
+function fillSelect(sel,col,all){
+  const vals=[...new Set(DATA.map(r=>r[col]).filter(v=>v!==null&&v!==''))].sort((a,b)=>col==='anio'?b-a:String(a).localeCompare(String(b),'es'));
+  sel.replaceChildren(new Option(all,''),...vals.map(v=>new Option(String(v),String(v))));
+  return vals.map(String);
+}
+
+function syncUrl(){
+  const p=new URLSearchParams();
+  for(const k in state){if(state[k]&&!(k==='anio'&&state.anio===anioPorDefecto))p.set(k,state[k]);}
+  const q=p.toString();
+  history.replaceState(null,'',q?'?'+q:location.pathname);
+}
+
+function render(){
+  const rows=filtered();
+  const venta=sumk(rows,'venta_soles'),util=sumk(rows,'utilidad');
+  $('k-venta').textContent=short(venta);
+  $('k-costo').textContent=short(sumk(rows,'costo_soles'));
+  $('k-util').textContent=short(util);
+  $('k-rent').textContent=pct(venta?util/venta:0);
+  $('k-op').textContent=short(sumk(rows,'utilidad_operativa'));
+  $('k-n').textContent=nf.format(rows.length);
+
+  const tags=[];
+  if(state.comercial)tags.push('Comercial: '+state.comercial);
+  if(!$('f-anio').hidden&&state.anio)tags.push('Año: '+state.anio);
+  $('tags').replaceChildren(...tags.map(t=>{const s=document.createElement('span');s.className='tag';s.textContent=t;return s;}));
+
+  const cli=groupSum(rows,'cliente');
+  const est=groupSum(rows,'estado',[...new Set(DATA.map(r=>r.estado))]);
+  const fac=groupSum(rows,'facturacion',[...new Set(DATA.map(r=>r.facturacion))]);
+  const pend=fac.find(r=>r.key==='Pendiente');
+  $('lead').textContent=rows.length
+    ? 'En la vista actual hay '+nf.format(rows.length)+' servicios por '+short(venta)+', con una utilidad de '+short(util)+' ('+pct(venta?util/venta:0)+' de la venta). El cliente que más vende es '+cli[0].key+' y '+nf.format(pend?pend.n:0)+' servicios tienen la facturación en estado Pendiente.'
+    : 'No hay servicios con estos filtros.';
+
+  chartMes(rows);
+  hbars($('c-cliente'),cli.slice(0,10),'Venta por cliente, los diez mayores',r=>[r.key,'Venta: '+full(r.venta),'Utilidad: '+full(r.utilidad)+' ('+pct(r.rent)+')','Servicios: '+r.n]);
+  hbars($('c-estado'),est,'Venta por estado del proyecto',r=>[r.key,'Venta: '+full(r.venta),'Servicios: '+r.n]);
+  hbars($('c-fact'),fac,'Venta por estado de facturación',r=>[r.key,'Venta: '+full(r.venta),'Servicios: '+r.n]);
+
+  const tb=$('tabla');tb.replaceChildren();
+  if(!cli.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='Sin datos con estos filtros.';tr.appendChild(td);tb.appendChild(tr);}
+  cli.forEach(r=>{
+    const tr=document.createElement('tr');
+    [r.key,nf.format(r.n),nf.format(r.venta),nf.format(r.costo),nf.format(r.utilidad),pct(r.rent)].forEach(t=>{const td=document.createElement('td');td.textContent=t;tr.appendChild(td);});
+    tb.appendChild(tr);
+  });
+}
+
+function mostrarError(msg){
+  const l=$('lead');l.textContent=msg;l.className='lead card error';
+}
+
+async function iniciar(){
+  let json;
+  try{
+    const res=await fetch('data/ventas.json',{cache:'no-store'});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    json=await res.json();
+  }catch(e){
+    mostrarError('No se pudieron cargar los datos (data/ventas.json). Si abriste el archivo con doble clic, usa "npm start". En Vercel, revisa el registro del build.');
+    return;
+  }
+  DATA=json.filas||[];
+  if(!DATA.length){mostrarError('El archivo de datos no tiene filas.');return;}
+
+  const params=new URLSearchParams(location.search);
+  const opciones={};
+  FILTROS.forEach(f=>{opciones[f[1]]=fillSelect($(f[0]),f[1],f[2]);});
+  if(opciones.anio.length>1){
+    $('f-anio').hidden=false;
+    anioPorDefecto=opciones.anio[0];
+    state.anio=anioPorDefecto;
+  }
+  FILTROS.forEach(f=>{
+    const v=params.get(f[1]);
+    if(v!==null&&opciones[f[1]].includes(v)&&(f[1]!=='anio'||!$('f-anio').hidden))state[f[1]]=v;
+    $(f[0]).value=state[f[1]];
+    $(f[0]).addEventListener('change',e=>{state[f[1]]=e.target.value;syncUrl();render();});
+  });
+  $('reset').addEventListener('click',()=>{
+    FILTROS.forEach(f=>{state[f[1]]=f[1]==='anio'?anioPorDefecto:'';$(f[0]).value=state[f[1]];});
+    syncUrl();render();
+  });
+  $('filters').hidden=false;
+  $('fuente').textContent='Fuente: '+json.archivo+', hoja '+json.hoja+'. Datos publicados: '+fdate(json.generado)+' (hora de Lima).';
+  let raf=0;
+  window.addEventListener('resize',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(render);});
+  render();
+}
+iniciar();
+</script>
+</body>
+</html>

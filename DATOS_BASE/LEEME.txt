@@ -1,0 +1,8 @@
+Coloca aquí el Excel base: "Ventas Proyectos.xlsx" (hoja "Ventas Proyectos").
+
+El script de build (npm run build) lee esta carpeta, extrae solo las columnas que
+usa el visor y genera public/data/ventas.json. El Excel original NO se publica:
+solo se sirve el contenido de la carpeta "public".
+
+Para cambiar el nombre del archivo, la hoja o los encabezados esperados,
+edita build/config.mjs.

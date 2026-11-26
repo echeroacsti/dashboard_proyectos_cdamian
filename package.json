@@ -1,0 +1,17 @@
+{
+  "name": "visor-ventas-proyectos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Visor web de Ventas Proyectos: lee el Excel de DATOS_BASE al construir y publica un dashboard estático.",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node build/build.mjs",
+    "start": "node build/build.mjs && npx --yes serve public"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  }
+}
